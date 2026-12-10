@@ -47,7 +47,7 @@ else:
 rule mosdepth:
     input:
         bam=get_picard_input,
-        bai=lambda wc: get_picard_input(wc) + ".bai",
+        idx=lambda wc: get_picard_input(wc) + bam_index_ext,
         regions="results/ref/regions.merged.bed"
     output:
         summary="qc/mosdepth/{aligner}/{trimmer}_{pese}/{sample}.{unit}.mosdepth.summary.txt",
@@ -71,7 +71,7 @@ rule mosdepth:
 rule rseqc_genebody_coverage:
     input:
         bam=get_picard_input,
-        bai=lambda wc: get_picard_input(wc) + ".bai",
+        idx=lambda wc: get_picard_input(wc) + bam_index_ext,
         bed="results/ref/transcripts.bed12"
     output:
         "qc/rseqc/{aligner}/{trimmer}_{pese}/{sample}.{unit}.geneBodyCoverage.txt"
@@ -86,4 +86,4 @@ rule rseqc_genebody_coverage:
     conda:
         "../envs/rseqc.yaml"
     shell:
-        "geneBody_coverage.py -i {input.bam} -r {input.bed} -o {params.prefix} > {log} 2>&1"
+        "python3 scripts/run_genebody_coverage.py -i {input.bam} -r {input.bed} -o {params.prefix} > {log} 2>&1"

@@ -163,99 +163,99 @@ rule picard_rnaseq_metrics:
 
 rule rseqc_stat_star:
     input:
-        "star/{trimmer}/{sample}.{unit}/{sample}.{unit}_Aligned.sortedByCoord.out.bam",
-        "star/{trimmer}/{sample}.{unit}/{sample}.{unit}_Aligned.sortedByCoord.out.bam.bai",
+        bam="star/{trimmer}_{pese}/{sample}.{unit}/{sample}.{unit}_Aligned.sortedByCoord.out.bam",
+        idx=f"star/{{trimmer}}_{{pese}}/{{sample}}.{{unit}}/{{sample}}.{{unit}}_Aligned.sortedByCoord.out.bam{bam_index_ext}",
     output:
-        "qc/star/{trimmer}/rseqc/{sample}.{unit}.stats.txt",
+        "qc/star/{trimmer}_{pese}/rseqc/{sample}.{unit}.stats.txt",
     log:
-        "logs/star/{trimmer}/rseqc/rseqc_stat/{sample}.{unit}.log",
+        "logs/star/{trimmer}_{pese}/rseqc/rseqc_stat/{sample}.{unit}.log",
     conda:
         "../envs/rseqc.yaml"
     resources: runtime=320, mem_mb=20000, cpus=1
     shell:
-        "bam_stat.py -i {input} > {output} 2> {log}"
+        "bam_stat.py -i {input.bam} > {output} 2> {log}"
 
 rule rseqc_stat_hisat2:
     input:
-        "hisat2/{trimmer}/{sample}.{unit}.sorted.bam",
-        "hisat2/{trimmer}/{sample}.{unit}.sorted.bam.bai",
+        bam="hisat2/{trimmer}_{pese}/{sample}.{unit}.sorted.bam",
+        idx=f"hisat2/{{trimmer}}_{{pese}}/{{sample}}.{{unit}}.sorted.bam{bam_index_ext}",
     output:
-        "qc/hisat2/{trimmer}/rseqc/{sample}.{unit}.stats.txt",
+        "qc/hisat2/{trimmer}_{pese}/rseqc/{sample}.{unit}.stats.txt",
     log:
-        "logs/hisat2/{trimmer}/rseqc/rseqc_stat/{sample}.{unit}.log",
+        "logs/hisat2/{trimmer}_{pese}/rseqc/rseqc_stat/{sample}.{unit}.log",
     conda:
         "../envs/rseqc.yaml"
     resources: runtime=320, mem_mb=20000, cpus=1
     shell:
-        "bam_stat.py -i {input} > {output} 2> {log}"
+        "bam_stat.py -i {input.bam} > {output} 2> {log}"
 
 
 
 
 rule rseqc_readdup_star:
     input:
-        "star/{trimmer}/{sample}.{unit}/{sample}.{unit}_Aligned.sortedByCoord.out.bam",
-        "star/{trimmer}/{sample}.{unit}/{sample}.{unit}_Aligned.sortedByCoord.out.bam.bai",
+        bam="star/{trimmer}_{pese}/{sample}.{unit}/{sample}.{unit}_Aligned.sortedByCoord.out.bam",
+        idx=f"star/{{trimmer}}_{{pese}}/{{sample}}.{{unit}}/{{sample}}.{{unit}}_Aligned.sortedByCoord.out.bam{bam_index_ext}",
     output:
-        "qc/star/{trimmer}/rseqc/{sample}.{unit}.readdup.DupRate_plot.pdf",
+        "qc/star/{trimmer}_{pese}/rseqc/{sample}.{unit}.readdup.DupRate_plot.pdf",
     log:
-        "logs/star/{trimmer}/rseqc/rseqc_readdup/{sample}.{unit}.log",
+        "logs/star/{trimmer}_{pese}/rseqc/rseqc_readdup/{sample}.{unit}.log",
     params:
         prefix=lambda w, output: strip_suffix(output[0], ".DupRate_plot.pdf"),
     resources: runtime=320, mem_mb=40000, cpus=2
     conda:
         "../envs/rseqc.yaml"
     shell:
-        "read_duplication.py -i {input} -o {params.prefix} > {log} 2>&1"
+        "read_duplication.py -i {input.bam} -o {params.prefix} > {log} 2>&1"
 
 rule rseqc_readdup_hisat2:
     input:
-        "hisat2/{trimmer}/{sample}.{unit}.sorted.bam",
-        "hisat2/{trimmer}/{sample}.{unit}.sorted.bam.bai",
+        bam="hisat2/{trimmer}_{pese}/{sample}.{unit}.sorted.bam",
+        idx=f"hisat2/{{trimmer}}_{{pese}}/{{sample}}.{{unit}}.sorted.bam{bam_index_ext}",
     output:
-        "qc/hisat2/{trimmer}/rseqc/{sample}.{unit}.readdup.DupRate_plot.pdf",
+        "qc/hisat2/{trimmer}_{pese}/rseqc/{sample}.{unit}.readdup.DupRate_plot.pdf",
     log:
-        "logs/hisat2/{trimmer}/rseqc/rseqc_readdup/{sample}.{unit}.log",
+        "logs/hisat2/{trimmer}_{pese}/rseqc/rseqc_readdup/{sample}.{unit}.log",
     params:
         prefix=lambda w, output: strip_suffix(output[0], ".DupRate_plot.pdf"),
     resources: runtime=320, mem_mb=40000, cpus=2
     conda:
         "../envs/rseqc.yaml"
     shell:
-        "read_duplication.py -i {input} -o {params.prefix} > {log} 2>&1"
+        "read_duplication.py -i {input.bam} -o {params.prefix} > {log} 2>&1"
 
 
 rule rseqc_readgc_star:
     input:
-        "star/{trimmer}/{sample}.{unit}/{sample}.{unit}_Aligned.sortedByCoord.out.bam",
-        "star/{trimmer}/{sample}.{unit}/{sample}.{unit}_Aligned.sortedByCoord.out.bam.bai",
+        bam="star/{trimmer}_{pese}/{sample}.{unit}/{sample}.{unit}_Aligned.sortedByCoord.out.bam",
+        idx=f"star/{{trimmer}}_{{pese}}/{{sample}}.{{unit}}/{{sample}}.{{unit}}_Aligned.sortedByCoord.out.bam{bam_index_ext}",
     output:
-        "qc/star/{trimmer}/rseqc/{sample}.{unit}.readgc.GC_plot.pdf",
+        "qc/star/{trimmer}_{pese}/rseqc/{sample}.{unit}.readgc.GC_plot.pdf",
     log:
-        "logs/star/{trimmer}/rseqc/rseqc_readgc/{sample}.{unit}.log",
+        "logs/star/{trimmer}_{pese}/rseqc/rseqc_readgc/{sample}.{unit}.log",
     resources: runtime=320, mem_mb=20000, cpus=1
     params:
         prefix=lambda w, output: strip_suffix(output[0], ".GC_plot.pdf"),
     conda:
         "../envs/rseqc.yaml"
     shell:
-        "read_GC.py -i {input} -o {params.prefix} > {log} 2>&1"
+        "read_GC.py -i {input.bam} -o {params.prefix} > {log} 2>&1"
 
 rule rseqc_readgc_hisat2:
     input:
-        "hisat2/{trimmer}/{sample}.{unit}.sorted.bam",
-        "hisat2/{trimmer}/{sample}.{unit}.sorted.bam.bai",
+        bam="hisat2/{trimmer}_{pese}/{sample}.{unit}.sorted.bam",
+        idx=f"hisat2/{{trimmer}}_{{pese}}/{{sample}}.{{unit}}.sorted.bam{bam_index_ext}",
     output:
-        "qc/hisat2/{trimmer}/rseqc/{sample}.{unit}.readgc.GC_plot.pdf",
+        "qc/hisat2/{trimmer}_{pese}/rseqc/{sample}.{unit}.readgc.GC_plot.pdf",
     log:
-        "logs/hisat2/{trimmer}/rseqc/rseqc_readgc/{sample}.{unit}.log",
+        "logs/hisat2/{trimmer}_{pese}/rseqc/rseqc_readgc/{sample}.{unit}.log",
     resources: runtime=320, mem_mb=20000, cpus=1
     params:
         prefix=lambda w, output: strip_suffix(output[0], ".GC_plot.pdf"),
     conda:
         "../envs/rseqc.yaml"
     shell:
-        "read_GC.py -i {input} -o {params.prefix} > {log} 2>&1"
+        "read_GC.py -i {input.bam} -o {params.prefix} > {log} 2>&1"
 
 rule fastqc_pretrim_r1:
     input:

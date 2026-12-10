@@ -2,19 +2,20 @@ units: units.tsv
 
 ref:
   # name of index folder within the current directory
-  index: "Cqui_1.0"
-  genomefa: "/mypool/projects/common_references/GCF_015732765.1_VPISU_Cqui_1.0_pri_paternal/GCF_015732765.1_VPISU_Cqui_1.0_pri_paternal_genomic.fna"
+  index: "aAnaBor1.0"
+  genomefa: "/mypool/projects/sarah_corey-rivas/2026_toad_transcriptome_rnaseq_analysis/new_assembly/GCA_041430395.1_aAnaBor1.0.p_genomic.fna"
+
   #Transcriptomefa can be left blank unless using salmon
   transcriptomefa: ""
   # gtf or gff file with transcripts
   #annotation: "/data/gpfs/assoc/inbre/projects/helen_wing/rnaseq_training/ref/genomic.gtf"
-  annotation: "/mypool/projects/common_references/GCF_015732765.1_VPISU_Cqui_1.0_pri_paternal/GCF_015732765.1_VPISU_Cqui_1.0_pri_paternal_genomic.gtf"
+  annotation: "/mypool/projects/sarah_corey-rivas/2026_toad_transcriptome_rnaseq_analysis/new_assembly/complete.genomic.gtf"
   adapter: ""
 
 params:
   ##Comma seperated list of aligners: Currnet options are star, hisat2, and salmon. Only listing one will only run 1 aligner
   #aligners: "hisat2,star,salmon"
-  aligners: "star"
+  aligners: "star,hisat2"
   ##Comma seperated list: Currnet options are fastp, trimmomatic, trimgalore
   trimmers: "fastp"
 
@@ -52,12 +53,14 @@ params:
 
   ##hisat2 configuration
   ##Extra parameters for running hisat2
-  hisat2: ""
+  hisat2: "--no-temp-splicesite --mm"
   ##hisat2index can be left blank if not reusing an index
   hisat2index: ""
+  ##Embed --ss/--exon into hisat2-build ("true") or pass --known-splicesite-infile at alignment time ("false", much lower index RAM for large genomes)
+  hisat2_index_splice: "false"
   hisat2cpu: 16
   ## Amount of RAM for building the index
-  hisat2indexram: 150000
+  hisat2indexram: 100000
   ## Amount of RAM for alignment (default 50000 which is 50GB of RAM)
   hisat2ram: 50000
 
@@ -68,7 +71,7 @@ params:
   ##Feature counts configuration
   featurecountscpu: 16
   featurecountsram: 30000
-  featurecounts: "-t exon -g gene_id --extraAttributes transcript_id,gene,db_xref,model_evidence,product,transcript_biotype"
+  featurecounts: "--countReadPairs -t exon -g gene_id --extraAttributes transcript_id,locus_tag,model_evidence,orig_protein_id,orig_transcript_id,product,transcript_biotype"
 
   #control running multimap featurecounts
   runfctmulti: "false"
@@ -83,12 +86,15 @@ params:
   sortmernacpu: 16
   sortmernaram: 50000
 
+  ##BAM index format: csi (supports chromosomes >512 Mb and all smaller genomes) or bai
+  bam_index: "csi"
+
   ##Coverage QC on aligned BAMs (star/hisat2), summarized in the aligned MultiQC report
   runmosdepth: "true"
   mosdepth: ""
   mosdepthcpu: 4
   mosdepthram: 8000
-  runrseqcgenebody: "true"
+  runrseqcgenebody: "false"
   rseqcram: 20000
   ##Feature used for coverage regions/gene bodies: auto (exon if present, else CDS), exon, or CDS
   feature_type: "auto"

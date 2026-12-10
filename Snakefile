@@ -46,6 +46,11 @@ if runsortmerna:
 print("SortMeRNA:", runsortmerna)
 runmosdepth = str(config["params"].get("runmosdepth", "false")).lower() == "true"
 runrseqcgenebody = str(config["params"].get("runrseqcgenebody", "false")).lower() == "true"
+bam_index = str(config["params"].get("bam_index", "csi")).strip().lower()
+if bam_index not in ("bai", "csi"):
+    raise ValueError(f"params: bam_index must be 'bai' or 'csi', got '{bam_index}'")
+bam_index_ext = f".{bam_index}"
+hisat2_index_splice = str(config["params"].get("hisat2_index_splice", "true")).strip().lower() == "true"
 
 def gtf_feature_counts(path):
     counts = {}
@@ -74,7 +79,7 @@ else:
     if runpicard and feature_counts.get("exon", 0) == 0:
         raise ValueError("runpicardrnaseqmetrics is true but the annotation has no exon features")
 print("GTF feature counts:", feature_counts)
-print("Coverage feature type:", feature_type, "| Picard RNA-seq metrics:", runpicard)
+print("Coverage feature type:", feature_type, "| Picard RNA-seq metrics:", runpicard, "| BAM index:", bam_index)
 print("Aligners:", aligners)
 print("Trimmers:", trimmers)
 print("Layouts:", units["layout"].value_counts().to_dict())

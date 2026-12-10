@@ -41,8 +41,8 @@ rule star_align_pe:
         # path to STAR reference genome index
         idx=config["ref"]["index"] + "_star",
         # optional parameters
-        #extra="--outSAMtype BAM SortedByCoordinate --outSAMunmapped Within --quantMode GeneCounts --sjdbGTFfile {} {}".format(config["ref"]["annotation"], config["params"]["star"])
-        extra="--outSAMtype BAM SortedByCoordinate --outSAMunmapped Within --quantMode GeneCounts --outSAMattrRGline ID:{{sample}} SM:{{sample}} PL:ILLUMINA --sjdbGTFfile {} {}".format(config["ref"]["annotation"], config["params"]["star"])
+        # --sjdbGTFfile is already embedded in the STAR index by rule star_index
+        extra="--outSAMtype BAM SortedByCoordinate --outSAMunmapped Within --quantMode GeneCounts --outSAMattrRGline ID:{{sample}} SM:{{sample}} PL:ILLUMINA {}".format(config["params"]["star"])
     threads: config["params"]["starcpu"]
     resources: runtime=480, mem_mb=config["params"]["starram"], cpus=config["params"]["starcpu"]
     wrapper:
@@ -61,11 +61,11 @@ rule symlink_bam_pe:
 
 rule samtools_index_star_pe:
     input:
-        "star/{trimmer}_pe/{sample}.{unit}/{sample}.{unit}_Aligned.sortedByCoord.out.bam" 
+        "star/{trimmer}_pe/{sample}.{unit}/{sample}.{unit}_Aligned.sortedByCoord.out.bam"
     output:
-        "star/{trimmer}_pe/{sample}.{unit}/{sample}.{unit}_Aligned.sortedByCoord.out.bam.bai" 
+        f"star/{{trimmer}}_pe/{{sample}}.{{unit}}/{{sample}}.{{unit}}_Aligned.sortedByCoord.out.bam{bam_index_ext}"
     params:
-        "" # optional params string
+        extra="-c" if bam_index == "csi" else ""
     threads: 1
     resources: runtime=320, mem_mb=2000, cpus=1
     wrapper:
@@ -84,8 +84,8 @@ rule star_align_se:
         "logs/star/{trimmer}_se/{sample}.{unit}.log"
     params:
         idx=config["ref"]["index"] + "_star",
-        #extra="--outSAMtype BAM SortedByCoordinate --outSAMunmapped Within --quantMode GeneCounts --sjdbGTFfile {} {}".format(config["ref"]["annotation"], config["params"]["star"])
-        extra="--outSAMtype BAM SortedByCoordinate --outSAMunmapped Within --quantMode GeneCounts --outSAMattrRGline ID:{{sample}} SM:{{sample}} PL:ILLUMINA --sjdbGTFfile {} {}".format(config["ref"]["annotation"], config["params"]["star"])
+        # --sjdbGTFfile is already embedded in the STAR index by rule star_index
+        extra="--outSAMtype BAM SortedByCoordinate --outSAMunmapped Within --quantMode GeneCounts --outSAMattrRGline ID:{{sample}} SM:{{sample}} PL:ILLUMINA {}".format(config["params"]["star"])
 
     threads: config["params"]["starcpu"]
     resources: runtime=480, mem_mb=config["params"]["starram"], cpus=config["params"]["starcpu"]
@@ -105,11 +105,12 @@ rule symlink_bam_se:
 
 rule samtools_index_star_se:
     input:
-        "star/{trimmer}_se/{sample}.{unit}/{sample}.{unit}_Aligned.sortedByCoord.out.bam" 
+        "star/{trimmer}_se/{sample}.{unit}/{sample}.{unit}_Aligned.sortedByCoord.out.bam"
     output:
-        "star/{trimmer}_se/{sample}.{unit}/{sample}.{unit}_Aligned.sortedByCoord.out.bam.bai" 
+        f"star/{{trimmer}}_se/{{sample}}.{{unit}}/{{sample}}.{{unit}}_Aligned.sortedByCoord.out.bam{bam_index_ext}"
     params:
-        "" # optional params string
+        extra="-c" if bam_index == "csi" else ""
+    threads: 1
     resources: runtime=320, mem_mb=2000, cpus=1
     wrapper:
         f"{wrappers_version}/bio/samtools/index"
@@ -163,30 +164,48 @@ rule hisat2_extractsplicesites:
 #    shell:
 #        "hisat2-build -p {threads} {input.fasta} {params.prefix} 2> {log}"
 
-rule hisat2_index:
-    input:
-        fasta = config["ref"]["genomefa"],
-        exons = "hisat2_prep/genome.exons",
-        ss = "hisat2_prep/genome.ss"
-    output:
-        directory(config["ref"]["index"] + "_hisat2")
-    params:
-        prefix = config["ref"]["index"] + "_hisat2/genome"
-    log:
-        "logs/hisat2_index_genome.log"
-    threads: config["params"]["hisat2cpu"]
-    resources: runtime=480, mem_mb=config["params"]["hisat2indexram"], cpus=config["params"]["hisat2cpu"]
-    conda:
-        "../envs/hisat2.yaml"
-    shell:
-        "mkdir {output} && hisat2-build -p {threads} --ss {input.ss} --exon {input.exons} {input.fasta} {params.prefix} 2> {log}"
+if hisat2_index_splice:
+    rule hisat2_index:
+        input:
+            fasta = config["ref"]["genomefa"],
+            exons = "hisat2_prep/genome.exons",
+            ss = "hisat2_prep/genome.ss"
+        output:
+            directory(config["ref"]["index"] + "_hisat2")
+        params:
+            prefix = config["ref"]["index"] + "_hisat2/genome"
+        log:
+            "logs/hisat2_index_genome.log"
+        threads: config["params"]["hisat2cpu"]
+        resources: runtime=480, mem_mb=config["params"]["hisat2indexram"], cpus=config["params"]["hisat2cpu"]
+        conda:
+            "../envs/hisat2.yaml"
+        shell:
+            "mkdir -p {output} && hisat2-build -p {threads} --ss {input.ss} --exon {input.exons} {input.fasta} {params.prefix} 2> {log}"
+else:
+    rule hisat2_index:
+        input:
+            fasta = config["ref"]["genomefa"]
+        output:
+            directory(config["ref"]["index"] + "_hisat2")
+        params:
+            prefix = config["ref"]["index"] + "_hisat2/genome"
+        log:
+            "logs/hisat2_index_genome.log"
+        threads: config["params"]["hisat2cpu"]
+        resources: runtime=480, mem_mb=config["params"]["hisat2indexram"], cpus=config["params"]["hisat2cpu"]
+        conda:
+            "../envs/hisat2.yaml"
+        shell:
+            "mkdir -p {output} && hisat2-build -p {threads} {input.fasta} {params.prefix} 2> {log}"
 
 
 rule hisat2_align_pe:
     input:
         r1=get_trim_fastq1,
         r2=get_trim_fastq2,
-        idx=config["ref"]["index"] + "_hisat2/"
+        idx=config["ref"]["index"] + "_hisat2/",
+        ss=[] if hisat2_index_splice else "hisat2_prep/genome.ss",
     output:
         "hisat2/{trimmer}_pe/{sample}.{unit}.bam"
     log:
@@ -196,6 +215,7 @@ rule hisat2_align_pe:
       ## --dta to use XS BAM alignment information for stringtie downstream
         #extra="--new-summary --dta",
         extra="{}".format(config["params"]["hisat2"]),
+        ss_arg="" if hisat2_index_splice else "--known-splicesite-infile hisat2_prep/genome.ss",
         idx=config["ref"]["index"] + "_hisat2/genome",
     threads: config["params"]["hisat2cpu"]
     wildcard_constraints:
@@ -204,14 +224,15 @@ rule hisat2_align_pe:
     conda:
         "../envs/hisat2.yaml"
     shell:
-        "(hisat2 --threads {threads} -x {params.idx} {params.extra} "
+        "(hisat2 --threads {threads} -x {params.idx} {params.ss_arg} {params.extra} "
         "--rg-id {wildcards.sample} --rg SM:{wildcards.sample} --rg PL:ILLUMINA "
         "-1 {input.r1} -2 {input.r2} | samtools view -Sbh -o {output}) 2> {log}"
 
 rule hisat2_align_se:
     input:
         r1=get_trim_fastq1,
-        idx=config["ref"]["index"] + "_hisat2/"
+        idx=config["ref"]["index"] + "_hisat2/",
+        ss=[] if hisat2_index_splice else "hisat2_prep/genome.ss",
     output:
         "hisat2/{trimmer}_se/{sample}.{unit}.bam"
     log:
@@ -221,6 +242,7 @@ rule hisat2_align_se:
       ## --dta to use XS BAM alignment information for stringtie downstream
         #extra="--new-summary --dta",
         extra="{}".format(config["params"]["hisat2"]),
+        ss_arg="" if hisat2_index_splice else "--known-splicesite-infile hisat2_prep/genome.ss",
         idx=config["ref"]["index"] + "_hisat2/genome",
     threads: config["params"]["hisat2cpu"]
     wildcard_constraints:
@@ -229,7 +251,7 @@ rule hisat2_align_se:
     conda:
         "../envs/hisat2.yaml"
     shell:
-        "(hisat2 --threads {threads} -x {params.idx} {params.extra} "
+        "(hisat2 --threads {threads} -x {params.idx} {params.ss_arg} {params.extra} "
         "--rg-id {wildcards.sample} --rg SM:{wildcards.sample} --rg PL:ILLUMINA "
         "-U {input.r1} | samtools view -Sbh -o {output}) 2> {log}"
 
@@ -265,19 +287,25 @@ rule sambamba_sort_pe:
 
 rule samtools_index_hisat2:
     input:
-        "hisat2/{trimmer}/{sample}.{unit}.sorted.bam"
+        "hisat2/{trimmer}_{pese}/{sample}.{unit}.sorted.bam"
     output:
-        "hisat2/{trimmer}/{sample}.{unit}.sorted.bam.bai"
+        f"hisat2/{{trimmer}}_{{pese}}/{{sample}}.{{unit}}.sorted.bam{bam_index_ext}"
     params:
-        "" # optional params string
+        extra="-c" if bam_index == "csi" else "",
+        # sambamba sort automatically writes a .bai alongside sorted.bam, which is invalid for
+        # chromosomes >512 Mb; remove it when indexing as .csi so tools never load a corrupt .bai.
+        rm_bai=lambda wc, input: f"rm -f '{input[0]}.bai' && " if bam_index == "csi" else ""
+    threads: 1
     resources: runtime=480, mem_mb=2000, cpus=1
-    wrapper:
-        f"{wrappers_version}/bio/samtools/index"
+    conda:
+        "../envs/hisat2.yaml"
+    shell:
+        "{params.rm_bai}samtools index {params.extra} {input} {output}"
 
 ##Salmon Section
 rule salmon_index:
     input:
-        sequences=config["ref"]["transcriptomefa"],
+        sequences=config["ref"]["transcriptomefa"] or [],
     output:
         multiext(
             "salmon/transcriptome_index/",
