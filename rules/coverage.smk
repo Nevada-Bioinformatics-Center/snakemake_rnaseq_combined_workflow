@@ -68,6 +68,26 @@ rule mosdepth:
         "mosdepth --threads {threads} --no-per-base --by {input.regions} {params.extra} "
         "{params.prefix} {input.bam} > {log} 2>&1"
 
+rule mosdepth_salmon:
+    input:
+        bam="salmon/{trimmer}_{pese}/{sample}.{unit}.sorted.bam",
+        idx=f"salmon/{{trimmer}}_{{pese}}/{{sample}}.{{unit}}.sorted.bam{bam_index_ext}",
+    output:
+        summary="qc/mosdepth/salmon/{trimmer}_{pese}/{sample}.{unit}.mosdepth.summary.txt",
+        global_dist="qc/mosdepth/salmon/{trimmer}_{pese}/{sample}.{unit}.mosdepth.global.dist.txt",
+    log:
+        "logs/mosdepth/salmon/{trimmer}_{pese}/{sample}.{unit}.log"
+    params:
+        prefix=lambda wc, output: output.summary[: -len(".mosdepth.summary.txt")],
+        extra=config["params"]["mosdepth"]
+    threads: config["params"]["mosdepthcpu"]
+    resources: runtime=320, mem_mb=config["params"]["mosdepthram"], cpus=config["params"]["mosdepthcpu"]
+    conda:
+        "../envs/mosdepth.yaml"
+    shell:
+        "mosdepth --threads {threads} --no-per-base {params.extra} "
+        "{params.prefix} {input.bam} > {log} 2>&1"
+
 rule rseqc_genebody_coverage:
     input:
         bam=get_picard_input,

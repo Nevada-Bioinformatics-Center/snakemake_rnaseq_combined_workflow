@@ -397,6 +397,11 @@ def get_multiqc_aligned_inputs(wc):
                 files.append(f"trimmed/trimgalore_{u.layout}/{name}.2_trimming_report.txt")
         if wc.aligner == "salmon":
             files += [f"salmon/{tp}/{name}/quant.sf", f"salmon/{tp}/{name}/lib_format_counts.json"]
+            if runmosdepth:
+                files += [
+                    f"qc/mosdepth/salmon/{tp}/{name}.mosdepth.{k}.txt"
+                    for k in ("summary", "global.dist")
+                ]
             continue
         if wc.aligner == "star":
             bam = f"star/{tp}/{name}/{name}_Aligned.sortedByCoord.out.bam"

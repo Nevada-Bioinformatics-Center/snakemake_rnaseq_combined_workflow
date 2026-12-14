@@ -337,44 +337,112 @@ rule salmon_index:
         f"{wrappers_version}/bio/salmon/index"
 
 
-rule salmon_quant_reads_pe:
-    input:
-        r1=get_trim_fastq1,
-        r2=get_trim_fastq2,
-        index="salmon/transcriptome_index",
-    output:
-        quant="salmon/{trimmer}_pe/{sample}.{unit}/quant.sf",
-        lib="salmon/{trimmer}_pe/{sample}.{unit}/lib_format_counts.json",
-        dirout=directory("salmon/{trimmer}_pe/{sample}.{unit}/"),
-    log:
-        "logs/salmon/{trimmer}_pe/{sample}.{unit}.log",
-    params:
-        # optional parameters
-        libtype="A",
-        extra="--gcBias",
-    threads: config["params"]["salmoncpu"]
-    resources: runtime=480, mem_mb=config["params"]["salmonram"], cpus=config["params"]["salmoncpu"]
-    wrapper:
-        f"{wrappers_version}/bio/salmon/quant"
+if runmosdepth:
+    rule salmon_quant_reads_pe:
+        input:
+            r1=get_trim_fastq1,
+            r2=get_trim_fastq2,
+            index="salmon/transcriptome_index",
+        output:
+            quant="salmon/{trimmer}_pe/{sample}.{unit}/quant.sf",
+            lib="salmon/{trimmer}_pe/{sample}.{unit}/lib_format_counts.json",
+            bam=temp("salmon/{trimmer}_pe/{sample}.{unit}.sorted.bam"),
+            idx=temp(f"salmon/{{trimmer}}_pe/{{sample}}.{{unit}}.sorted.bam{bam_index_ext}"),
+        log:
+            "logs/salmon/{trimmer}_pe/{sample}.{unit}.log",
+        params:
+            libtype="A",
+            extra="--gcBias",
+            outdir=lambda wc, output: os.path.dirname(output.quant),
+            sort_threads=lambda wc, threads: min(4, max(1, threads // 4)),
+            salmon_threads=lambda wc, threads: max(1, threads - min(4, max(1, threads // 4))),
+            index_extra="-c" if bam_index == "csi" else "",
+        threads: config["params"]["salmoncpu"]
+        resources: runtime=480, mem_mb=config["params"]["salmonram"], cpus=config["params"]["salmoncpu"]
+        conda:
+            "../envs/salmon.yaml"
+        shell:
+            """
+            tmpdir=$(mktemp -d)
+            trap 'rm -rf "$tmpdir"' EXIT
+            salmon quant --index {input.index} --libType {params.libtype} \
+                -1 {input.r1} -2 {input.r2} --output {params.outdir} \
+                --threads {params.salmon_threads} {params.extra} --writeMappings=- 2> {log} \
+                | samtools sort -@ {params.sort_threads} -T "$tmpdir/sort" -o {output.bam} - 2>> {log}
+            samtools index -@ {params.sort_threads} {params.index_extra} {output.bam} {output.idx} 2>> {log}
+            """
 
-rule salmon_quant_reads_se:
-    input:
-        r=get_trim_fastq1,
-        index="salmon/transcriptome_index/",
-    output:
-        quant="salmon/{trimmer}_se/{sample}.{unit}/quant.sf",
-        lib="salmon/{trimmer}_se/{sample}.{unit}/lib_format_counts.json",
-        dirout=directory("salmon/{trimmer}_se/{sample}.{unit}/"),
-    log:
-        "logs/salmon/{trimmer}_se/{sample}.{unit}.log",
-    params:
-        # optional parameters
-        libtype="A",
-        extra="--gcBias",
-    threads: 16
-    resources: runtime=480, mem_mb=config["params"]["salmonram"], cpus=config["params"]["salmoncpu"]
-    wrapper:
-        f"{wrappers_version}/bio/salmon/quant"
+    rule salmon_quant_reads_se:
+        input:
+            r=get_trim_fastq1,
+            index="salmon/transcriptome_index",
+        output:
+            quant="salmon/{trimmer}_se/{sample}.{unit}/quant.sf",
+            lib="salmon/{trimmer}_se/{sample}.{unit}/lib_format_counts.json",
+            bam=temp("salmon/{trimmer}_se/{sample}.{unit}.sorted.bam"),
+            idx=temp(f"salmon/{{trimmer}}_se/{{sample}}.{{unit}}.sorted.bam{bam_index_ext}"),
+        log:
+            "logs/salmon/{trimmer}_se/{sample}.{unit}.log",
+        params:
+            libtype="A",
+            extra="--gcBias",
+            outdir=lambda wc, output: os.path.dirname(output.quant),
+            sort_threads=lambda wc, threads: min(4, max(1, threads // 4)),
+            salmon_threads=lambda wc, threads: max(1, threads - min(4, max(1, threads // 4))),
+            index_extra="-c" if bam_index == "csi" else "",
+        threads: config["params"]["salmoncpu"]
+        resources: runtime=480, mem_mb=config["params"]["salmonram"], cpus=config["params"]["salmoncpu"]
+        conda:
+            "../envs/salmon.yaml"
+        shell:
+            """
+            tmpdir=$(mktemp -d)
+            trap 'rm -rf "$tmpdir"' EXIT
+            salmon quant --index {input.index} --libType {params.libtype} \
+                -r {input.r} --output {params.outdir} \
+                --threads {params.salmon_threads} {params.extra} --writeMappings=- 2> {log} \
+                | samtools sort -@ {params.sort_threads} -T "$tmpdir/sort" -o {output.bam} - 2>> {log}
+            samtools index -@ {params.sort_threads} {params.index_extra} {output.bam} {output.idx} 2>> {log}
+            """
+else:
+    rule salmon_quant_reads_pe:
+        input:
+            r1=get_trim_fastq1,
+            r2=get_trim_fastq2,
+            index="salmon/transcriptome_index",
+        output:
+            quant="salmon/{trimmer}_pe/{sample}.{unit}/quant.sf",
+            lib="salmon/{trimmer}_pe/{sample}.{unit}/lib_format_counts.json",
+            dirout=directory("salmon/{trimmer}_pe/{sample}.{unit}/"),
+        log:
+            "logs/salmon/{trimmer}_pe/{sample}.{unit}.log",
+        params:
+            # optional parameters
+            libtype="A",
+            extra="--gcBias",
+        threads: config["params"]["salmoncpu"]
+        resources: runtime=480, mem_mb=config["params"]["salmonram"], cpus=config["params"]["salmoncpu"]
+        wrapper:
+            f"{wrappers_version}/bio/salmon/quant"
+
+    rule salmon_quant_reads_se:
+        input:
+            r=get_trim_fastq1,
+            index="salmon/transcriptome_index/",
+        output:
+            quant="salmon/{trimmer}_se/{sample}.{unit}/quant.sf",
+            lib="salmon/{trimmer}_se/{sample}.{unit}/lib_format_counts.json",
+            dirout=directory("salmon/{trimmer}_se/{sample}.{unit}/"),
+        log:
+            "logs/salmon/{trimmer}_se/{sample}.{unit}.log",
+        params:
+            # optional parameters
+            libtype="A",
+            extra="--gcBias",
+        threads: config["params"]["salmoncpu"]
+        resources: runtime=480, mem_mb=config["params"]["salmonram"], cpus=config["params"]["salmoncpu"]
+        wrapper:
+            f"{wrappers_version}/bio/salmon/quant"
 
 rule samtools_flagstat_star:
     input:

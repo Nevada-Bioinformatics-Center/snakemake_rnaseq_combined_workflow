@@ -33,7 +33,7 @@ Paired-end and single-end samples can be mixed in one `units.tsv`: leave `fq2` e
 
 #### Coverage QC
 
-Salmon runs get their own MultiQC report (`qc/multiqc_report_salmon_{trimmer}.html`) with salmon, FastQC and trimming results.
+Salmon runs get their own MultiQC report (`qc/multiqc_report_salmon_{trimmer}.html`) with salmon, FastQC and trimming results. When `runmosdepth` is enabled, Salmon streams `--writeMappings` into a temporary coordinate-sorted BAM (`temp()`) so `mosdepth` can report transcriptome coverage in the Salmon MultiQC report before the temporary BAM/index are deleted.
 
 For STAR and HISAT2 alignments, `runmosdepth` (genome and merged-exon coverage) and `runrseqcgenebody` (gene body coverage) add per-sample coverage sections to the aligned MultiQC report. Both are on by default. RNA-seq only covers transcribed regions, so genome-wide fractions are low; use the exon-region results as the main measure.
 
